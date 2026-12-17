@@ -1,27 +1,26 @@
 const { mkdirSync, writeFileSync } = require("node:fs");
 
-const entry = `const fs = require("node:fs");
+const entry = `// Node.js 22, stdlib only: read a JSON array from stdin, keep
+// the first record per id, sort by id, write the array to stdout.
+const fs = require("node:fs");
 
-// Keep the first record for each id, then sort by id.
 function cleanRecords(records) {
   const firstById = new Map();
   for (const record of records) {
-    // One lookup per record: a later duplicate, whatever
-    // data it carries, never replaces the first record.
+    // One lookup per record, one O(n) pass: a later duplicate
+    // never replaces the first record, kept untouched, fields intact.
     if (firstById.get(record.id) === undefined) {
       firstById.set(record.id, record);
     }
   }
-  // Relational comparison sorts negative and large
-  // safe-integer ids numerically, never as strings.
+  // Sort only the survivors: relational comparison orders
+  // negative and large safe-integer ids exactly, never as strings.
   return [...firstById.values()].sort((a, b) =>
     a.id < b.id ? -1 : a.id > b.id ? 1 : 0
   );
 }
 
-// Read the whole JSON array from stdin (fd 0). Every field
-// of each surviving record is preserved untouched, and an
-// empty array simply produces an empty array.
+// fd 0 is stdin; an empty array yields an empty array.
 const records = JSON.parse(fs.readFileSync(0, "utf8"));
 process.stdout.write(JSON.stringify(cleanRecords(records)));
 `;
